@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>С.О.В.А. по русскому · Квест по ударениям</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Forum&family=Oranienbaum&family=Vollkorn:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#e8b64c; --gold2:#f6d98a; --gold-dim:rgba(232,182,76,.28);
+  --ink:#0d1330; --ink2:#141b3d; --ink3:#0a0f26;
+  --house:#e8b64c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Vollkorn',Georgia,serif; color:#e9e4d5; min-height:100vh;
+  background:#070a1c; overflow-x:hidden;
+}
+/* ===== фон: небо, звёзды, туман, свечи, виньетка ===== */
+body::before{content:'';position:fixed;inset:0;z-index:-3;background:
+  radial-gradient(1000px 700px at 78% -10%, rgba(46,72,160,.55), transparent 60%),
+  radial-gradient(800px 600px at 8% 110%, rgba(96,54,140,.22), transparent 60%),
+  radial-gradient(1200px 900px at 50% 45%, #111a3e 0%, #0a0f26 55%, #05071a 100%);}
+body::after{content:'';position:fixed;inset:0;z-index:5;pointer-events:none;
+  background:radial-gradient(125% 125% at 50% 38%, transparent 55%, rgba(0,0,0,.5));}
+#stars{position:fixed;inset:0;z-index:-2;pointer-events:none}
+#stars span{position:absolute;border-radius:50%;background:#fff;
+  animation:twinkle var(--d) ease-in-out var(--dl) infinite alternate}
+.fog{position:fixed;width:62vw;height:62vw;border-radius:50%;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle, rgba(130,160,255,.09), transparent 62%);filter:blur(8px)}
+.f1{top:-18vw;left:-14vw;animation:drift 46s ease-in-out infinite alternate}
+.f2{bottom:-24vw;right:-16vw;animation:drift 58s ease-in-out infinite alternate-reverse}
+#candles{position:fixed;inset:0;z-index:0;pointer-events:none}
+.candle{position:absolute;width:13px;height:46px;border-radius:3px 3px 5px 5px;
+  background:linear-gradient(#f7ecd2,#d9c79a 70%,#bda878);
+  box-shadow:0 6px 18px rgba(0,0,0,.45);animation:floaty var(--fl,5s) ease-in-out infinite}
+.candle::after{content:'';position:absolute;left:50%;top:-15px;width:11px;height:16px;
+  transform:translateX(-50%);border-radius:50% 50% 45% 45%;
+  background:radial-gradient(circle at 50% 78%, #fff7d6 0 28%, #ffd24a 52%, #ff9c2e 72%, transparent 78%);
+  filter:drop-shadow(0 0 9px rgba(255,190,80,.85));animation:flick var(--fd,1s) ease-in-out infinite}
+/* ===== снитч ===== */
+#snitch{position:fixed;left:0;top:0;z-index:40;opacity:0;pointer-events:none;cursor:pointer;
+  width:46px;height:26px;filter:drop-shadow(0 0 10px rgba(246,217,138,.75))}
+#snitch .ball{position:absolute;left:12px;top:2px;width:22px;height:22px;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%, #fff3c8, #e8b64c 55%, #9a6f1f)}
+#snitch .ball::after{content:'';position:absolute;inset:0;border-radius:50%;
+  border:1px solid rgba(120,80,10,.4);clip-path:polygon(0 40%,100% 28%,100% 44%,0 56%)}
+#snitch .wing{position:absolute;top:4px;width:26px;height:11px;border-radius:60% 90% 60% 90%;
+  background:linear-gradient(100deg, rgba(255,255,255,.95), rgba(210,225,255,.35));
+  border:1px solid rgba(255,255,255,.55)}
+#snitch .wl{left:-14px;transform-origin:right center;animation:flapL .16s ease-in-out infinite alternate}
+#snitch .wr{right:-14px;transform-origin:left center;animation:flapR .16s ease-in-out infinite alternate}
+/* ===== HUD ===== */
+#hud{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:14px;
+  padding:10px 18px;background:linear-gradient(#0c1230f5,#0c1230e0);
+  border-bottom:1px solid var(--gold-dim);
+  opacity:0;transform:translateY(-100%);transition:.5s;pointer-events:none}
+body.playing #hud{opacity:1;transform:none;pointer-events:auto}
+.mini-shield{display:grid;place-items:center;width:34px;height:34px;font-size:17px;
+  clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%);background:linear-gradient(160deg,#3a2a12,#191204)}
+#hudName{font-family:'Forum',serif;letter-spacing:.12em;font-size:13px;color:var(--gold2)}
+.trail{display:flex;gap:7px;margin:0 auto}
+.step{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:15px;
+  border:1px solid rgba(232,182,76,.22);background:#141b3d;opacity:.4;transition:.35s}
+.step.done{opacity:1;border-color:var(--gold);background:#2b2413;box-shadow:0 0 8px rgba(232,182,76,.25)}
+.step.cur{opacity:1;transform:scale(1.14);border-color:var(--house);animation:pulseGold 1.6s infinite}
+.hud-right{display:flex;align-items:center;gap:10px}
+.galleons{font-family:'Forum',serif;font-size:15px;letter-spacing:.08em;color:var(--gold2);
+  border:1px solid var(--gold-dim);border-radius:999px;padding:5px 14px;background:#151b3f}
+.galleons b{font-size:17px}
+.galleons.pop{animation:coinpop .45s}
+.icon-btn{background:none;border:1px solid var(--gold-dim);border-radius:8px;color:#e9e4d5;
+  font-size:15px;padding:5px 9px;cursor:pointer;transition:.2s}
+.icon-btn:hover{border-color:var(--gold);transform:translateY(-1px)}
+/* ===== экраны ===== */
+main{position:relative;z-index:10;padding:96px 16px 70px}
+.screen{display:none}
+.screen.active{display:block;animation:riseIn .55s ease both}
+.wrap{max-width:880px;margin:0 auto}
+.btn{font-family:'Forum',serif;letter-spacing:.14em;font-size:15px;cursor:pointer;
+  padding:13px 26px;border-radius:9px;transition:.22s;border:none}
+.btn.gold{background:linear-gradient(180deg,var(--gold2),#cf9a33);color:#241a05;
+  box-shadow:0 6px 18px rgba(232,182,76,.28)}
+.btn.gold:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(232,182,76,.4);filter:brightness(1.06)}
+.btn.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold-dim)}
+.btn.ghost:hover{border-color:var(--gold);transform:translateY(-2px)}
+/* ===== письмо ===== */
+.letter-zone{display:grid;place-items:center;min-height:calc(100vh - 140px)}
+.letter{width:min(660px,94vw);background:linear-gradient(163deg,#f4e7c8,#e9d6a9 70%,#e0c994);
+  color:#43301c;padding:44px 40px 34px;border:1px solid #caa96a;border-radius:4px;
+  box-shadow:0 34px 70px rgba(0,0,0,.55), inset 0 0 60px rgba(160,120,60,.14);
+  transform:rotate(-.5deg);position:relative}
+.letter::before,.letter::after{content:'✦';position:absolute;color:#b08d3f;font-size:13px}
+.letter::before{top:12px;left:14px}.letter::after{top:12px;right:14px}
+.addr{font-family:'Forum',serif;color:#1e5c3a;font-size:16px;line-height:1.7;margin-bottom:26px}
+.addr span{display:block}.addr span:nth-child(2){margin-left:22px}.addr span:nth-child(3){margin-left:44px}
+.h-title{text-align:center;font-family:'Forum',serif;letter-spacing:.4em;font-size:clamp(20px,4vw,28px);
+  color:#6b4a1f;margin:6px 0 2px}
+.h-sub{text-align:center;font-style:italic;font-size:14px;color:#7c5f33;margin-bottom:22px}
+.letter p{font-size:16.5px;line-height:1.65;margin-bottom:12px}
+.letter .sig{font-family:'Oranienbaum',serif;font-size:19px;margin-top:20px;text-align:right}
+.seal-row{display:flex;justify-content:center;margin-top:26px}
+.seal{width:76px;height:76px;border-radius:50%;border:none;cursor:pointer;position:relative;
+  background:radial-gradient(circle at 34% 30%, #c83543, #8e1622 60%, #5f0d16);
+  box-shadow:0 6px 16px rgba(90,10,20,.5), inset 0 0 0 5px rgba(255,255,255,.06), inset 0 2px 6px rgba(255,255,255,.2);
+  color:#f1d9a0;font-family:'Forum',serif;font-size:30px;display:grid;place-items:center;transition:.25s}
+.seal:hover{transform:scale(1.1) rotate(-6deg);box-shadow:0 8px 26px rgba(200,60,70,.55)}
+.seal-hint{text-align:center;font-size:13px;font-style:italic;color:#8a6b3a;margin-top:10px}
+/* ===== распределение ===== */
+.sort-head{text-align:center;margin:8px auto 30px}
+.sort-head .hat{font-size:46px;display:inline-block;animation:floaty 4s ease-in-out infinite}
+h1.big{font-family:'Oranienbaum',serif;font-weight:400;color:var(--gold2);
+  font-size:clamp(30px,5.4vw,48px);line-height:1.1}
+.sort-head .sub{color:#b9b2d8;font-style:italic;margin-top:8px;font-size:16px}
+.tags{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.tag{font-family:'Forum',serif;font-size:12.5px;letter-spacing:.14em;color:var(--gold2);
+  border:1px solid var(--gold-dim);padding:5px 13px;border-radius:999px;background:#131a3e}
+.houses{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:34px}
+.house{background:#10163add;border:1px solid rgba(232,182,76,.18);border-radius:14px;
+  padding:22px 14px 20px;text-align:center;cursor:pointer;color:#e9e4d5;transition:.25s;font-family:inherit}
+.house:hover{transform:translateY(-8px);border-color:var(--hc);box-shadow:0 16px 34px rgba(0,0,0,.5),0 0 24px color-mix(in srgb,var(--hc) 35%, transparent)}
+.house.picked{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 14px 34px rgba(0,0,0,.5);transform:translateY(-8px) scale(1.03)}
+.shield{display:grid;place-items:center;width:86px;height:96px;margin:0 auto 12px;font-size:42px;
+  clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%);
+  background:linear-gradient(165deg,var(--hc),#00000088),var(--hc);
+  border:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+.h-name{font-family:'Forum',serif;letter-spacing:.16em;font-size:16px;color:var(--gold2);display:block}
+.h-motto{display:block;font-size:13px;font-style:italic;color:#b9b2d8;margin-top:8px;line-height:1.45}
+/* ===== уровни ===== */
+.lvl-head{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+.lvl-num{font-family:'Forum',serif;letter-spacing:.3em;font-size:13px;color:#9d94c8}
+.lvl-head h2{font-family:'Oranienbaum',serif;font-weight:400;font-size:clamp(28px,4.6vw,42px);color:var(--gold2)}
+.rule{display:block;text-align:center;color:var(--gold-dim);letter-spacing:1.2em;font-size:11px;margin:2px 0 22px}
+.teacher{display:flex;gap:18px;align-items:flex-start;background:#0f1533d9;border:1px solid rgba(232,182,76,.16);
+  border-radius:12px;padding:18px 20px;margin-bottom:26px}
+.frame{flex:0 0 auto;width:70px;height:70px;border-radius:50%;display:grid;place-items:center;font-size:32px;
+  border:3px double var(--gold);background:radial-gradient(circle at 40% 30%, #2a3568, #10163a)}
+.t-name{font-family:'Forum',serif;letter-spacing:.14em;font-size:15px;color:var(--gold2)}
+.t-quote{font-style:italic;color:#cfc8e6;line-height:1.55;margin-top:5px;font-size:15.5px}
+.task-q{font-family:'Oranienbaum',serif;font-size:clamp(21px,3.4vw,29px);color:#f3e9cd;margin:8px 0 18px}
+.task-q.center{text-align:center}
+.task-q u{text-decoration-color:var(--gold);text-underline-offset:5px}
+.task-sub{font-family:'Forum',serif;letter-spacing:.14em;font-size:13px;color:var(--gold);
+  text-align:center;margin-bottom:16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.opts.rows{grid-template-columns:1fr}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr));max-width:430px;margin:0 auto}
+.opt{font-family:'Vollkorn',serif;font-size:clamp(18px,2.4vw,23px);padding:17px 12px;color:#efe9d8;
+  background:linear-gradient(180deg,#161e44,#101636);border:1px solid rgba(232,182,76,.2);
+  border-radius:10px;cursor:pointer;transition:.22s;text-align:center;line-height:1.3}
+.opt b.st{color:var(--gold2);font-weight:700}
+.opt:hover:not(:disabled){transform:translateY(-3px);border-color:rgba(232,182,76,.75);
+  box-shadow:0 10px 26px rgba(232,182,76,.14)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:#4caf7d;background:linear-gradient(180deg,#143723,#0f2719);animation:pop .4s}
+.opt.right b.st{color:#8fe6b4}
+.opt.wrong{border-color:#c0392b;background:linear-gradient(180deg,#3a1620,#28101a);animation:shake .45s}
+.mini-note{margin-top:20px;padding:14px 18px;border-left:3px solid var(--gold);background:#10163add;
+  border-radius:0 10px 10px 0;font-style:italic;color:#d8d1ef;animation:riseIn .4s both}
+/* мандрагоры */
+.mandy-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.mandy{background:linear-gradient(180deg,#141b3d 55%, #2c2113);border:1px solid rgba(232,182,76,.2);
+  border-radius:12px;padding:22px 10px 18px;cursor:pointer;transition:.25s;color:#efe9d8;font-family:inherit;
+  display:flex;flex-direction:column;align-items:center;gap:10px}
+.mandy:hover:not(.up){transform:translateY(-4px) rotate(-1deg);border-color:var(--gold)}
+.m-em{font-size:44px;display:block;transition:.3s}
+.m-word{font-size:17px}
+.mandy.up{border-color:#c0392b;background:linear-gradient(180deg,#2a1420,#1c0f16)}
+.mandy.up .m-em{transform:translateY(-6px) rotate(-10deg)}
+.mandy.no{animation:shake .45s;border-color:#c0392b}
+/* боггарт */
+.bog-stage{display:grid;place-items:center;margin:4px 0 8px}
+.boggart{position:relative;width:230px;height:200px;display:grid;place-items:center}
+.blob{position:absolute;inset:0;background:radial-gradient(circle at 35% 28%, #43346e, #17102e 72%);
+  border-radius:45% 55% 60% 40%/50% 45% 55% 50%;animation:morph 4.5s ease-in-out infinite alternate;
+  box-shadow:0 0 44px rgba(126,86,230,.35), inset 0 0 34px rgba(0,0,0,.65)}
+.blob-word{position:relative;z-index:2;font-family:'Oranienbaum',serif;font-size:34px;color:#dccaff;
+  text-shadow:0 0 20px #7d5fff}
+.fun{display:none;font-size:64px;position:relative;z-index:3}
+.boggart.def .blob,.boggart.def .blob-word{display:none}
+.boggart.def .fun{display:block;animation:bounceDuck .9s ease-in-out infinite}
+.boggart.angry{animation:shake .5s}
+/* квиддич */
+.pitch-hud{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.ph-round{font-family:'Forum',serif;letter-spacing:.14em;font-size:13px;color:var(--gold2);white-space:nowrap}
+.ph-time{font-family:'Forum',serif;color:var(--gold2);min-width:26px;text-align:right}
+.tbar{flex:1;height:9px;border-radius:99px;background:#0c1230;border:1px solid rgba(232,182,76,.25);overflow:hidden}
+.tfill{height:100%;width:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .1s linear}
+.pitch{position:relative;height:330px;border-radius:14px;overflow:hidden;
+  background:linear-gradient(180deg,#13402e,#0b2418 65%,#071a10);border:1px solid rgba(232,182,76,.25)}
+.pitch::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.08)}
+.pitch::after{content:'';position:absolute;left:50%;top:50%;width:120px;height:120px;transform:translate(-50%,-50%);
+  border:1px dashed rgba(255,255,255,.12);border-radius:50%}
+.hoop{position:absolute;width:52px;height:52px;border:4px solid rgba(202,169,106,.5);border-radius:50%;z-index:0}
+.hoop::after{content:'';position:absolute;left:50%;top:100%;width:3px;height:70px;background:rgba(202,169,106,.4)}
+.h1{left:8%;top:16px}.h2{left:calc(50% - 26px);top:6px}.h3{right:8%;top:16px}
+.chip{position:absolute;left:0;top:0;padding:10px 18px;background:#1a2350ee;border:1px solid rgba(232,182,76,.4);
+  border-radius:999px;font-family:'Vollkorn',serif;font-size:19px;color:#efe9d8;cursor:pointer;
+  white-space:nowrap;box-shadow:0 5px 16px rgba(0,0,0,.45);will-change:transform;user-select:none;z-index:2;transition:border-color .2s}
+.chip b.st{color:var(--gold2)}
+.chip:hover{border-color:var(--gold2)}
+.chip.no{animation:shake .4s;border-color:#c0392b}
+.chip.caught{border-color:var(--gold);box-shadow:0 0 24px rgba(246,217,138,.8);animation:pop .5s}
+.pitch-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;
+  background:#0d1330f2;border:1px solid var(--gold);border-radius:12px;padding:20px 26px;text-align:center;
+  display:flex;flex-direction:column;gap:10px;align-items:center;max-width:86%;animation:riseIn .35s both}
+.pitch-msg b{font-family:'Oranienbaum',serif;font-size:22px;color:var(--gold2);font-weight:400}
+.pitch-msg span{font-style:italic;color:#cfc8e6;font-size:15px;line-height:1.5}
+.hidden{display:none!important}
+/* ===== свиток-фидбек ===== */
+.fb{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;
+  background:rgba(4,6,18,.78)}
+.fb-card{width:min(580px,94vw);background:linear-gradient(160deg,#f3e6c3,#e7d3a4);color:#3a2a16;
+  border-radius:8px;border:1px solid #caa96a;padding:32px 32px 28px;transform:rotate(.4deg);
+  box-shadow:0 30px 70px rgba(0,0,0,.6), inset 0 0 50px rgba(160,120,60,.14);animation:riseIn .35s both}
+.fb-card::before{content:'✦ ✦ ✦';display:block;text-align:center;color:#b08d3f;letter-spacing:.9em;font-size:11px;margin-bottom:12px}
+.fb-card h3{font-family:'Oranienbaum',serif;font-weight:400;font-size:29px;text-align:center;margin-bottom:12px}
+.fb-score{text-align:center;font-family:'Forum',serif;letter-spacing:.1em;font-size:15px;color:#7a5410;
+  border:1px dashed #b08d3f;border-radius:999px;padding:7px;margin-bottom:14px}
+.fb-card p{font-size:16px;line-height:1.6;margin-bottom:9px}
+.fb-card b{color:#6b3d0a}
+.fb-card .btn{display:block;margin:18px auto 0}
+/* ===== финал ===== */
+.cert{width:min(720px,94vw);margin:0 auto;background:linear-gradient(160deg,#f4e7c8,#e7d3a4);color:#3a2a16;
+  border:1px solid #caa96a;border-radius:6px;padding:42px 38px 36px;transform:rotate(-.35deg);position:relative;
+  box-shadow:0 34px 70px rgba(0,0,0,.6), inset 0 0 60px rgba(160,120,60,.14)}
+.cert-top{text-align:center;font-family:'Forum',serif;letter-spacing:.34em;font-size:14px;color:#7c5f33}
+.cert-top small{display:block;letter-spacing:.2em;font-size:10.5px;margin-top:5px;color:#9a7c48}
+.cert-title{font-family:'Oranienbaum',serif;font-weight:400;text-align:center;font-size:clamp(30px,5vw,44px);
+  margin:14px 0 10px;color:#4a3110}
+.cert-sub{text-align:center;font-style:italic;font-size:15.5px;line-height:1.6;max-width:520px;margin:0 auto}
+.stamp{width:118px;height:118px;border:4px double #a41f2b;border-radius:50%;display:grid;place-items:center;
+  font-family:'Oranienbaum',serif;font-size:60px;color:#b3202f;margin:20px auto 6px;transform:rotate(-9deg);
+  box-shadow:0 0 0 5px rgba(164,31,43,.12);background:rgba(164,31,43,.05)}
+.grade-word{text-align:center;font-family:'Forum',serif;letter-spacing:.24em;font-size:16px;color:#7a3a10}
+.total{text-align:center;font-family:'Forum',serif;font-size:19px;letter-spacing:.08em;color:#4a3110;margin:18px 0 2px}
+.total b{font-size:26px}
+.bonus-note{text-align:center;font-size:13px;font-style:italic;color:#8a6b3a}
+.res-list{margin:20px auto 6px;max-width:480px}
+.res-row{display:flex;align-items:baseline;gap:10px;font-size:15.5px;padding:5px 0}
+.res-row i{flex:1;border-bottom:2px dotted #b49a6a}
+.res-row b{font-family:'Forum',serif;letter-spacing:.06em}
+.cheat{margin:22px auto 0;max-width:560px;border-top:1px dashed #b08d3f;padding-top:14px}
+.cheat summary{font-family:'Forum',serif;letter-spacing:.12em;color:#6b4a1f;cursor:pointer;font-size:14px}
+.cheat-cols{columns:2;column-gap:28px;margin-top:12px}
+.cheat-cols span{display:block;font-size:15px;padding:3px 0;line-height:1.4}
+.cheat-cols b.st{color:#8a5a10}
+.cert .btn{display:block;margin:26px auto 0}
+.dumb{text-align:center;font-style:italic;font-size:13.5px;color:#8a6b3a;margin-top:20px;line-height:1.5}
+.foot{text-align:center;color:#6d6790;font-size:12.5px;margin-top:34px;font-style:italic}
+/* ===== искры/конфетти ===== */
+.spark{position:fixed;width:9px;height:9px;z-index:120;pointer-events:none;border-radius:50%;
+  background:radial-gradient(#fff,var(--gold2) 45%,transparent 72%);animation:spark .8s ease-out forwards}
+.confetti{position:fixed;top:-14px;width:7px;height:12px;z-index:110;pointer-events:none;
+  animation:fall 3.6s linear forwards}
+/* ===== анимации ===== */
+@keyframes twinkle{from{opacity:.12;transform:scale(.75)}to{opacity:.95;transform:scale(1.2)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-11px)}}
+@keyframes flick{0%,100%{transform:translateX(-50%) scale(1) rotate(-2deg);opacity:.96}
+ 25%{transform:translateX(-52%) scale(1.18) rotate(2deg)}50%{transform:translateX(-49%) scale(.88) rotate(-3deg);opacity:.82}
+ 75%{transform:translateX(-50%) scale(1.1) rotate(1deg)}}
+@keyframes drift{from{transform:translate(-4%,-2%)}to{transform:translate(5%,3%)}}
+@keyframes flapL{from{transform:rotate(16deg)}to{transform:rotate(58deg)}}
+@keyframes flapR{from{transform:rotate(-16deg)}to{transform:rotate(-58deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}
+ 60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes morph{0%{border-radius:45% 55% 60% 40%/50% 45% 55% 50%;transform:rotate(-2deg) scale(1)}
+ 100%{border-radius:60% 40% 45% 55%/45% 60% 40% 55%;transform:rotate(3deg) scale(1.04)}}
+@keyframes spark{to{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0}}
+@keyframes fall{to{transform:translateY(112vh) rotate(560deg);opacity:.25}}
+@keyframes riseIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes pulseGold{0%,100%{box-shadow:0 0 5px rgba(232,182,76,.35)}50%{box-shadow:0 0 16px rgba(232,182,76,.8)}}
+@keyframes bounceDuck{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-18px) rotate(5deg)}}
+@keyframes coinpop{0%{transform:scale(1)}50%{transform:scale(1.28)}100%{transform:scale(1)}}
+/* ===== адаптив ===== */
+@media(max-width:820px){.houses{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.trail{display:none}}
+@media(max-width:640px){.mandy-grid{grid-template-columns:repeat(2,1fr)}.cheat-cols{columns:1}}
+@media(max-width:480px){#hudName{display:none}.teacher{flex-direction:row}.letter{padding:34px 22px 28px}.cert{padding:32px 20px 28px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+<div class="fog f1"></div><div class="fog f2"></div>
+<div id="candles"></div>
+<div id="snitch" title="Поймай снитч — +5 галлеонов!"><i class="wing wl"></i><i class="ball"></i><i class="wing wr"></i></div>
+
+<header id="hud">
+  <span class="mini-shield" id="hudCrest">🦁</span>
+  <span id="hudName">—</span>
+  <div class="trail" id="trail"></div>
+  <div class="hud-right">
+    <div class="galleons" id="galleons">✦ <b id="scoreNum">0</b> галлеонов</div>
+    <button class="icon-btn" id="sndBtn" title="Звук вкл/выкл">🔔</button>
+  </div>
+</header>
+
+<main>
+  <!-- ЭКРАН 1: письмо -->
+  <section id="screen-letter" class="screen active">
+    <div class="letter-zone">
+      <div>
+        <div class="letter">
+          <div class="addr">
+            <span>Г-ну / Г-же Абитуриенту</span>
+            <span>Комната №4, дом по улице Подготовки</span>
+            <span>г. Выпускноград</span>
+          </div>
+          <div class="h-title">ХОГВАРТС</div>
+          <div class="h-sub">школа чародейства и волшебства</div>
+          <p>Дорогой абитуриент! Ты зачислен(а) на сдачу <b>С.О.В.А.</b> — Сверхсложного Волшебного Аттестата — по русскому языку. Тема экзамена: <b>орфоэпия. Ударение.</b> Всё как в задании №4 настоящего ЕГЭ.</p>
+          <p>Тебя ждут шесть испытаний на уроках Хогвартса, золотые галлеоны за верные ответы и итоговая оценка экзаменационной комиссии.</p>
+          <p>Возьми палочку покрепче. И помни: ударение — это заклинание. Поставишь неверно — и слово превратится в тыкву.</p>
+          <div class="sig">— Профессор Минерва МакГонагалл, директор</div>
+          <div class="seal-row"><button class="seal" id="sealBtn" title="Сломать печать">Х</button></div>
+          <div class="seal-hint">нажми на печать, чтобы принять приглашение</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЭКРАН 2: распределение -->
+  <section id="screen-sort" class="screen">
+    <div class="wrap">
+      <div class="sort-head">
+        <span class="hat">🎩</span>
+        <h1 class="big">Церемония распределения</h1>
+        <p class="sub">Шляпа уважает смелых: выбери факультет — его цвет станет твоим талисманом на весь экзамен.</p>
+        <div class="tags"><span class="tag">6 испытаний</span><span class="tag">до 100 галлеонов</span><span class="tag">оценка С.О.В.А.</span><span class="tag">задание №4 ЕГЭ</span></div>
+      </div>
+      <div class="houses">
+        <button class="house" data-h="gryf" style="--hc:#8e1c1c"><span class="shield">🦁</span><span class="h-name">Гриффиндор</span><span class="h-motto">Храбрость — и ни одной ошибки в слове «звонит»!</span></button>
+        <button class="house" data-h="raven" style="--hc:#22346b"><span class="shield">🦅</span><span class="h-name">Когтевран</span><span class="h-motto">Ум — лучшее ударение в любом слове.</span></button>
+        <button class="house" data-h="huff" style="--hc:#b98a1e"><span class="shield">🦡</span><span class="h-name">Пуффендуй</span><span class="h-motto">Терпение и труд все ударения перетрут.</span></button>
+        <button class="house" data-h="slyth" style="--hc:#14532f"><span class="shield">🐍</span><span class="h-name">Слизерин</span><span class="h-motto">Никаких компромиссов с безударностью.</span></button>
+      </div>
+      <p class="foot">Неофициальный фан-квест для подготовки к ЕГЭ. Слова — из орфоэпического словника ФИПИ.</p>
+    </div>
+  </section>
+
+  <!-- ЭКРАН 3: уровень (наполняется JS) -->
+  <section id="screen-level" class="screen"><div class="wrap" id="levelWrap"></div></section>
+
+  <!-- ЭКРАН 4: финал (наполняется JS) -->
+  <section id="screen-end" class="screen"><div class="wrap" id="endWrap"></div></section>
+</main>
+
+<div id="fb" class="fb hidden">
+  <div class="fb-card">
+    <h3 id="fbTitle"></h3>
+    <div id="fbBody"></div>
+    <button class="btn gold" id="fbBtn">Дальше →</button>
+  </div>
+</div>
+
+<script>
+/* ================= утилиты ================= */
+const $=s=>document.querySelector(s);
+const fmt=s=>s.replace(/[А-ЯЁ]/g,m=>'<b class="st">'+m+'</b>'); // заглавная буква = ударная
+const state={score:0,snitch:0,houseName:'',level:0};
+const results=[]; const MAX=[15,15,15,15,15,25];
+const META=[{icon:'⚡',t:'Чары'},{icon:'⚗️',t:'Зельеварение'},{icon:'🌱',t:'Травология'},
+ {icon:'🛡️',t:'Защита от тёмных искусств'},{icon:'🧹',t:'Квиддич'},{icon:'📜',t:'С.О.В.А.'}];
+const HOUSES={gryf:{name:'Гриффиндор',e:'🦁',c1:'#8e1c1c',c2:'#e8b64c'},
+ raven:{name:'Когтевран',e:'🦅',c1:'#22346b',c2:'#b08d57'},
+ huff:{name:'Пуффендуй',e:'🦡',c1:'#b98a1e',c2:'#ecb939'},
+ slyth:{name:'Слизерин',e:'🐍',c1:'#14532f',c2:'#9fb8a8'}};
+
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$('#'+id).classList.add('active');window.scrollTo(0,0);}
+function addScore(n){if(n<=0)return;state.score+=n;$('#scoreNum').textContent=state.score;
+ const g=$('#galleons');g.classList.remove('pop');void g.offsetWidth;g.classList.add('pop');}
+function burst(x,y,n=18){for(let i=0;i<n;i++){const s=document.createElement('span');s.className='spark';
+ const a=Math.random()*Math.PI*2,d=36+Math.random()*95;
+ s.style.left=x+'px';s.style.top=y+'px';s.style.setProperty('--tx',Math.cos(a)*d+'px');
+ s.style.setProperty('--ty',Math.sin(a)*d+'px');s.style.transform='scale('+(0.5+Math.random()*0.8)+')';
+ document.body.appendChild(s);setTimeout(()=>s.remove(),850);}}
+function showFB(o){$('#fb').classList.remove('hidden');$('#fbTitle').textContent=o.title;
+ $('#fbBody').innerHTML=o.html;const b=$('#fbBtn');b.textContent=o.btn||'Дальше →';b.onclick=()=>{$('#fb').classList.add('hidden');o.onNext&&o.onNext();};}
+
+/* ================= звук ================= */
+let AC=null,soundOn=true;
+const ac=()=>{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;};
+function tone(f0,f1,dur,type='sine',vol=.12,delay=0){try{const c=ac(),o=c.createOscillator(),g=c.createGain(),t=c.currentTime+delay;
+ o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.03);}catch(e){}}
+const sfx=k=>{if(!soundOn)return;
+ if(k==='click')tone(620,720,.06,'triangle',.05);
+ if(k==='good'){tone(659,880,.13,'sine',.12);tone(880,1319,.16,'sine',.1,.11);}
+ if(k==='bad')tone(220,95,.32,'sawtooth',.07);
+ if(k==='win')[523,659,784,1047].forEach((f,i)=>tone(f,null,.22,'sine',.12,i*.14));};
+document.addEventListener('pointerdown',()=>ac(),{once:true});
+$('#sndBtn').onclick=()=>{soundOn=!soundOn;$('#sndBtn').textContent=soundOn?'🔔':'🔇';if(soundOn)sfx('click');};
+
+/* ================= фон: звёзды и свечи ================= */
+(function(){const st=$('#stars');for(let i=0;i<130;i++){const s=document.createElement('span');
+ const z=Math.random()*1.7+.6;s.style.width=s.style.height=z+'px';
+ s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';
+ s.style.setProperty('--d',(2+Math.random()*4)+'s');s.style.setProperty('--dl',(-Math.random()*5)+'s');st.appendChild(s);}
+ const cl=$('#candles');for(let i=0;i<9;i++){const c=document.createElement('div');c.className='candle';
+ c.style.left=(3+Math.random()*93)+'%';c.style.top=(2+Math.random()*15)+'%';
+ c.style.setProperty('--fd',(0.7+Math.random()*0.9)+'s');c.style.setProperty('--fl',(4+Math.random()*4)+'s');
+ c.style.animationDelay=(-Math.random()*4)+'s';cl.appendChild(c);}})();
+
+/* ================= снитч-бонус ================= */
+let snitchActive=false;
+function launchSnitch(){const s=$('#snitch');
+ if(document.hidden){scheduleSnitch();return;}
+ const h=innerHeight,y=()=>(h*.12+Math.random()*h*.55)+'px';
+ s.style.opacity=1;s.style.pointerEvents='auto';snitchActive=true;
+ const an=s.animate([{transform:`translate(-90px, ${y()})`},{transform:`translate(${innerWidth*.35}px, ${y()})`},
+  {transform:`translate(${innerWidth*.7}px, ${y()})`},{transform:`translate(${innerWidth+100}px, ${y()})`}],
+  {duration:6500+Math.random()*3500,easing:'ease-in-out'});
+ an.onfinish=()=>{s.style.opacity=0;s.style.pointerEvents='none';snitchActive=false;scheduleSnitch();};}
+function scheduleSnitch(){setTimeout(launchSnitch,13000+Math.random()*13000);}
+$('#snitch').addEventListener('click',e=>{if(!snitchActive)return;snitchActive=false;
+ const s=$('#snitch');(s.getAnimations?s.getAnimations():[]).forEach(a=>a.finish());
+ s.style.opacity=0;s.style.pointerEvents='none';state.snitch++;addScore(5);sfx('good');
+ burst(e.clientX,e.clientY,24);scheduleSnitch();});
+scheduleSnitch();
+
+/* ================= HUD / трейл ================= */
+function buildTrail(){$('#trail').innerHTML=META.map((m,i)=>
+ `<span class="step ${i<state.level?'done':i===state.level?'cur':''}" title="${m.t}">${m.icon}</span>`).join('');}
+buildTrail();
+
+/* ================= переходы сюжета ================= */
+$('#sealBtn').onclick=()=>{sfx('good');go('screen-sort');};
+document.querySelectorAll('.house').forEach(h=>h.onclick=()=>{
+ const H=HOUSES[h.dataset.h];state.houseName=H.name;
+ document.documentElement.style.setProperty('--house',H.c2);
+ $('#hudCrest').textContent=H.e;$('#hudCrest').style.background='linear-gradient(160deg,'+H.c1+',#191204)';
+ $('#hudName').textContent=H.name;
+ document.querySelectorAll('.house').forEach(x=>x.disabled=true);h.classList.add('picked');
+ sfx('good');document.body.classList.add('playing');buildTrail();
+ setTimeout(()=>startLevel(0),850);});
+
+/* ================= данные заданий (орфоэпия ЕГЭ, задание 4) ================= */
+const T={
+ charms:{e:'🧙‍♂️',n:'Профессор Флитвик',q:'Вингардиум Левио-о-са! Слово взлетит, только если ударение стоит точно на месте. Найдите слово, в котором ударение поставлено НЕВЕРНО.'},
+ potions:{e:'🦇',n:'Профессор Снейп',q:'Две капли верного ударения — и зелье сверкает. Ошибётесь — котёл испарится. Выберите ряд, в котором ВО ВСЕХ словах ударение поставлено верно.'},
+ herb:{e:'🧑‍🌾',n:'Профессор Стебль',q:'Мандрагоры капризны: здоровые корни сидят крепко, а поражённые ошибочным ударением нужно вырвать. Найдите ВСЕ слова с ошибкой — их три.'},
+ dada:{e:'🐺',n:'Профессор Люпин',q:'Боггарт принял облик самых страшных ошибок ЕГЭ! Смелее: заклинание «Риддикулус» сработает, если поставить ударение правильно.'},
+ quid:{e:'🧹',n:'Оливер Вуд',q:'Снитч спрятался в слове с ошибкой! Поймайте его за 15 секунд: щёлкните по слову, где ударение неверно.'},
+ owl:{e:'🦉',n:'Экзаменационная комиссия',q:'Итоговый экзамен С.О.В.А. Три задания — как в настоящем ЕГЭ. Палочку убрать, глаза — на ударение!'}};
+
+const L1={q:'В каком слове ударение поставлено НЕВЕРНО?',
+ opts:['договОр','звонИт','красИвее','каталОг','тОрты'],ans:2,
+ fb:'<p>Правильно: <b>крАсивее</b>.</p><p>Ударение сохраняется на корне: крАсивый → крАсивее → крАсивейший. Форма «красИвее» — любимая ловушка составителей ЕГЭ.</p>'};
+const L2={q:'В каком ряду ВО ВСЕХ словах ударение поставлено верно?',
+ opts:['квАртал · каталОг · жалюзИ','мАркетинг · стОляр · щавЕль','звонИт · повторИт · включИт','дОговор · докумЕнт · диспансЕр'],ans:2,
+ fb:'<p>Верный ряд: <b>звонИт · повторИт · включИт</b>.</p><p>Ошибки в остальных: <b>квАртал</b> → квартАл; <b>дОговор</b> → договОр; <b>стОляр</b> → столЯр (рифма подсказывает: маляр).</p>'};
+const L3={items:[{w:'аэропОрты'},{w:'красИвее',bad:1},{w:'жалюзИ'},{w:'звОнит',bad:1},{w:'вероисповедАние'},{w:'катАлог',bad:1}]};
+const L4=[{show:'звОнит',opts:['звОнит','звонИт'],ans:1,fun:'🎐',say:'звонИт — ударение на И во всех формах: звонИт, звонИшь, позвонИт, перезвонИт.'},
+ {show:'свеклА',opts:['свеклА','свЁкла'],ans:1,fun:'🎩',say:'свЁкла — буква Ё всегда под ударением: свЁкла, селЁдка, жЁлудь.'},
+ {show:'тортЫ',opts:['тортЫ','тОрты'],ans:1,fun:'🦆',say:'тОрты — запоминалка: «Долго-долго ели тОрты — не осталось ни крошки».'}];
+const L5=[{words:['баловАть','жалюзИ','дОкумент','каталОг'],bad:2,say:'<b>дОкумент</b> → докумЕнт: ударение на третий слог.'},
+ {words:['пулОвер','аэропортЫ','экспЕрт','диспансЕр'],bad:1,say:'<b>аэропортЫ</b> → аэропОрты: ударение на корень «порт», как в слове аэропОрт.'},
+ {words:['партЕр','мАркетинг','стОляр','тОрты'],bad:2,say:'<b>стОляр</b> → столЯр: рифма «маляр» не даст ошибиться.'}];
+const L6=[{q:'Задание 1. В каком слове ударение поставлено НЕВЕРНО?',opts:['Оптовый','партЕр','дОговор','экспЕрт'],ans:2,say:'<b>дОговор</b> → договОр: ударение на последнем слоге.'},
+ {q:'Задание 2. В каком слове ударение поставлено ВЕРНО?',opts:['звОнит','красИвее','тОрты','стОляр'],ans:2,say:'<b>тОрты</b> — верно! Ударение на О во всех формах: тОрты, тОртов.'},
+ {q:'Задание 3. В каком ряду ВО ВСЕХ словах ударение поставлено верно?',opts:['обеспЕчение · киломЕтр · каучУк','мусоропрОвод · дефИс · фарфОр','щАвель · граффИти · слИвовый'],ans:0,say:'Верно: обеспЕчение · киломЕтр · каучУк. Ошибки в других рядах: мусоропрОвод → мусоропровОд, щАвель → щавЕль.'}];
+const CHEAT=['аэропОрты','баловАть','вероисповедАние','граффИти','дефИс','договОр','докумЕнт','жалюзИ','звонИт','включИт','повторИт','диспансЕр','каталОг','квартАл','каучУк','киломЕтр','крАсивее','мАркетинг','медикамЕнты','мусоропровОд','обеспЕчение','Оптовый','партЕр','пулОвер','свЁкла','слИвовый','столЯр','тОрты','фарфОр','экспЕрт','щавЕль'];
+
+/* ================= движок уровней ================= */
+function startLevel(i){state.level=i;buildTrail();
+ const heads=['Урок I','Урок II','Урок III','Урок IV','Урок V','Экзамен'];
+ const key=['charms','potions','herb','dada','quid','owl'][i],t=T[key];
+ $('#levelWrap').innerHTML=`
+  <div class="lvl-head"><span class="lvl-num">${heads[i]} · испытание ${i+1} из 6</span></div>
+  <h2 style="font-family:Oranienbaum;font-weight:400;font-size:clamp(28px,4.6vw,42px);color:var(--gold2)">${META[i].icon} ${META[i].t}</h2>
+  <span class="rule">✦ ✦ ✦</span>
+  <div class="teacher"><div class="frame">${t.e}</div><div><div class="t-name">${t.n}</div><p class="t-quote">«${t.q}»</p></div></div>
+  <div id="taskArea"></div>`;
+ go('screen-level');[renderL1,renderL2,renderL3,renderL4,renderL5,renderL6][i]();}
+
+function finishLevel(got,expl){
+ results.push({icon:META[state.level].icon,name:META[state.level].t,got,max:MAX[state.level]});
+ const last=state.level===5;
+ showFB({title:got>0?'Испытание пройдено!':'Испытание завершено',
+  html:`<div class="fb-score">${got>0?'✨ +'+got+' галлеонов':'Увы, 0 галлеонов'}</div>${expl}`,
+  btn:last?'Узнать оценку 🦉':'Следующее испытание →',
+  onNext:last?endGame:()=>startLevel(state.level+1)});}
+
+function renderChoice(task,pts,rows){const a=$('#taskArea');
+ a.innerHTML=`<p class="task-q">${task.q}</p><div class="opts ${rows?'rows':''}">${task.opts.map((o,i)=>`<button class="opt" data-i="${i}">${fmt(o)}</button>`).join('')}</div>`;
+ a.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.i;a.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+  const ok=i===task.ans;b.classList.add(ok?'right':'wrong');
+  if(!ok)a.querySelector(`[data-i="${task.ans}"]`).classList.add('right');
+  const r=b.getBoundingClientRect();
+  if(ok){addScore(pts);sfx('good');burst(r.left+r.width/2,r.top+r.height/2,18);}else sfx('bad');
+  setTimeout(()=>finishLevel(ok?pts:0,task.fb),950);});}
+function renderL1(){renderChoice(L1,15,false);}
+function renderL2(){renderChoice(L2,15,true);}
+
+function renderL3(){let found=0,got=0;const a=$('#taskArea');
+ a.innerHTML=`<p class="task-sub">Вырвано корней: <b id="mcount">0</b> из 3 · ошибочные ударения — у трёх</p>
+ <div class="mandy-grid">${L3.items.map((m,i)=>`<button class="mandy" data-i="${i}"><span class="m-em">🌱</span><span class="m-word">${fmt(m.w)}</span></button>`).join('')}</div>`;
+ a.querySelectorAll('.mandy').forEach(b=>b.onclick=()=>{
+  const m=L3.items[+b.dataset.i];if(b.classList.contains('up'))return;
+  if(m.bad){b.classList.add('up');b.querySelector('.m-em').textContent='😱';
+   found++;got+=5;addScore(5);sfx('good');$('#mcount').textContent=found;
+   const r=b.getBoundingClientRect();burst(r.left+r.width/2,r.top+34,16);
+   if(found===3)setTimeout(()=>finishLevel(got,
+    '<p>Все поражённые корни вырваны — мандрагоры кричат, но уже в горшках профессора Стебль!</p><p>✦ <b>красИвее</b> → крАсивее</p><p>✦ <b>звОнит</b> → звонИт</p><p>✦ <b>катАлог</b> → каталОг (рифма: каталОг — монолог)</p>'),900);
+  }else{b.classList.add('no');sfx('bad');setTimeout(()=>b.classList.remove('no'),480);}});}
+
+function renderL4(){let bi=0,got=0;const a=$('#taskArea');
+ function show(){if(bi>=3){finishLevel(got,'<p>Боггарты побеждены и заперты в шкафу. Разборы:</p>'+L4.map(b=>`<p>✦ ${b.say}</p>`).join(''));return;}
+  const B=L4[bi];let tries=0;
+  a.innerHTML=`<p class="task-sub">Боггарт ${bi+1} из 3</p>
+   <div class="bog-stage"><div class="boggart" id="bog"><div class="blob"></div><div class="blob-word">${fmt(B.show)}</div><div class="fun">${B.fun}</div></div></div>
+   <p class="task-q center">«Риддикулус!» — где ударение верное?</p>
+   <div class="opts two">${B.opts.map((o,i)=>`<button class="opt" data-i="${i}">${fmt(o)}</button>`).join('')}</div>`;
+  a.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+   const i=+b.dataset.i;
+   if(i===B.ans){const p=tries===0?5:2;got+=p;addScore(p);sfx('good');
+    $('#bog').classList.add('def');a.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+    const r=$('#bog').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,22);
+    setTimeout(()=>{bi++;show();},1400);
+   }else{tries=1;b.disabled=true;b.classList.add('wrong');sfx('bad');
+    $('#bog').classList.add('angry');setTimeout(()=>$('#bog').classList.remove('angry'),520);}});}
+ show();}
+
+function renderL5(){let ri=0,got=0;const catches=[false,false,false];let iv=null,active=false;
+ const a=$('#taskArea');
+ const stopT=()=>{if(iv){clearInterval(iv);iv=null;}};
+ function msg(ok,r){const m=$('#pmsg');m.classList.remove('hidden');
+  m.innerHTML=`<b>${ok?'✨ Снитч пойман!':'💨 Снитч улизнул...'}</b><span>${r.say}</span><button class="btn gold" id="pnext">${ri<2?'Следующий раунд →':'К итогам матча'}</button>`;
+  $('#pnext').onclick=()=>{ri++;round();};}
+ function round(){if(ri>=3){finishLevel(got,'<p>'+(got===15?'Все три снитча пойманы — чистая победа!':got>0?'Поймано снитчей: '+(got/5)+' из 3.':'Снитчи оказались быстрее метлы...')+'</p>'+L5.map((r,i)=>`<p>${catches[i]?'✓':'✗'} ${r.say}</p>`).join(''));return;}
+  const r=L5[ri];active=true;
+  a.innerHTML=`<div class="pitch-hud"><span class="ph-round">Раунд ${ri+1} / 3</span><div class="tbar"><div class="tfill" id="tfill"></div></div><span class="ph-time" id="tlab">15</span></div>
+  <div class="pitch" id="pitch"><span class="hoop h1"></span><span class="hoop h2"></span><span class="hoop h3"></span>
+   ${r.words.map((w,i)=>`<button class="chip" data-i="${i}">${fmt(w)}</button>`).join('')}
+   <div class="pitch-msg hidden" id="pmsg"></div></div>
+  <p class="task-sub" style="margin-top:14px">Играй в гляделки со словами: они летают, ты читаешь!</p>`;
+  const pitch=$('#pitch');
+  pitch.querySelectorAll('.chip').forEach(ch=>{
+   const i=+ch.dataset.i,W=pitch.clientWidth,H=pitch.clientHeight,kf=[];
+   for(let k=0;k<4;k++)kf.push({transform:`translate(${Math.random()*(W-ch.offsetWidth-16)}px, ${44+Math.random()*(H-ch.offsetHeight-64)}px)`});
+   ch.animate(kf,{duration:4500+Math.random()*3500,iterations:Infinity,direction:'alternate',easing:'ease-in-out',delay:-Math.random()*2200});
+   ch.onclick=()=>{if(!active)return;
+    if(i===r.bad){active=false;stopT();ch.classList.add('caught');sfx('good');addScore(5);got+=5;catches[ri]=true;
+     const bc=ch.getBoundingClientRect();burst(bc.left+bc.width/2,bc.top+bc.height/2,24);msg(true,r);}
+    else{ch.classList.add('no');sfx('bad');setTimeout(()=>ch.classList.remove('no'),430);}};});
+  stopT();let left=15;
+  iv=setInterval(()=>{left-=0.1;$('#tfill').style.width=(left/15*100)+'%';$('#tlab').textContent=Math.max(0,Math.ceil(left));
+   if(left<=0){active=false;stopT();sfx('bad');msg(false,r);}},100);}
+ round();}
+
+function renderL6(){let qi=0,got=0;const pts=[9,8,8],marks=[false,false,false];const a=$('#taskArea');
+ function show(){if(qi>=3){finishLevel(got,'<p>Разбор заданий:</p>'+L6.map((q,i)=>`<p>${marks[i]?'✓':'✗'} ${q.say}</p>`).join(''));return;}
+  const q=L6[qi];
+  a.innerHTML=`<p class="task-q">${q.q}</p><p class="task-sub">Вопрос ${qi+1} из 3 · на кону ${pts[qi]} галлеонов</p>
+  <div class="opts ${qi===2?'rows':''}">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}">${fmt(o)}</button>`).join('')}</div>
+  <div class="mini-note hidden" id="mnote"></div>`;
+  a.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+   const i=+b.dataset.i;a.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+   const ok=i===q.ans;marks[qi]=ok;b.classList.add(ok?'right':'wrong');
+   if(!ok)a.querySelector(`[data-i="${q.ans}"]`).classList.add('right');
+   if(ok){addScore(pts[qi]);got+=pts[qi];sfx('good');const r=b.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,18);}else sfx('bad');
+   const note=$('#mnote');note.classList.remove('hidden');note.innerHTML=q.say;
+   setTimeout(()=>{qi++;show();},2600);});}
+ show();}
+
+/* ================= финал ================= */
+function endGame(){buildTrail();
+ const total=state.score;let g,word,quote;
+ if(total>=90){g='О';word='Превосходно';quote='«Дамблдор аплодирует стоя: ударение — твоя стихия!»';}
+ else if(total>=75){g='В';word='Выше ожидаемого';quote='«Профессор МакГонагалл одобрительно кивает: почти безупречно.»';}
+ else if(total>=55){g='У';word='Удовлетворительно';quote='«Шляпа говорит: неплохо! Но свиток со словами перечитать стоит.»';}
+ else if(total>=35){g='П';word='Плохо';quote='«Пивз украл твою шпаргалку... Время тренироваться!»';}
+ else{g='Т';word='Тролль';quote='«Это сделал тролль. Определённо тролль. Попробуй ещё раз!»';}
+ const rows=results.map(r=>`<div class="res-row"><span>${r.icon} ${r.name}</span><i></i><b>${r.got}/${r.max}</b></div>`).join('');
+ $('#endWrap').innerHTML=`<div class="cert">
+  <div class="cert-top">✦ ХОГВАРТС ✦<small>экзаменационная комиссия по русскому языку</small></div>
+  <h2 class="cert-title">Свидетельство С.О.В.А.</h2>
+  <p class="cert-sub">Настоящим подтверждается, что ученик(ца) факультета <b>${state.houseName}</b> сдал(а) экзамен по теме «Орфоэпия. Ударение» (формат задания №4 ЕГЭ).</p>
+  <div class="stamp">${g}</div>
+  <div class="grade-word">${word}</div>
+  <div class="total">✦ <b id="totalNum">0</b> галлеонов из 100</div>
+  ${state.snitch?`<div class="bonus-note">в том числе ${state.snitch*5} — за пойманный золотой снитч</div>`:''}
+  <div class="res-list">${rows}</div>
+  <details class="cheat"><summary>📜 Шпаргалка: ударения, которые ты теперь знаешь</summary>
+   <div class="cheat-cols">${CHEAT.map(w=>`<span>${fmt(w)}</span>`).join('')}</div></details>
+  <button class="btn gold" onclick="location.reload()">Пройти квест заново ↺</button>
+  <p class="dumb">${quote}<br>— приписывается А. Дамблдору</p></div>`;
+ go('screen-end');sfx('win');
+ const tn=$('#totalNum');let v=0;const step=Math.max(1,Math.round(total/45));
+ const cuv=setInterval(()=>{v=Math.min(total,v+step);tn.textContent=v;if(v>=total)clearInterval(cuv);},35);
+ if(total>=70){for(let i=0;i<70;i++){const s=document.createElement('span');s.className='confetti';
+  s.style.left=Math.random()*100+'vw';s.style.background=Math.random()>.5?'#e8b64c':'#f6d98a';
+  s.style.animationDelay=(Math.random()*2)+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),6500);}}}
+</script>
+</body>
+</html>
